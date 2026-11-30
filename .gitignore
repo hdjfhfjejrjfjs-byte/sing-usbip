@@ -6,3 +6,7 @@
 /.claude/
 /sing-usbip
 /sing-usbip.exe
+
+# Rust
+/target/
+Cargo.lock

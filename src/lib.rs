@@ -29,7 +29,9 @@ pub use peer::{UrbTransaction, UsbIpPeer};
 pub use protocol::{
     DEFAULT_PORT, DeviceEntry, DeviceInfoTruncated, DeviceInterface, DeviceKey, DeviceMatch,
     OP_REP_DEVLIST, OP_REP_IMPORT, OP_REQ_DEVLIST, OP_REQ_IMPORT, OP_STATUS_ERROR, OP_STATUS_OK,
-    PROTOCOL_VERSION, SPEED_FULL, SPEED_HIGH, SPEED_LOW, SPEED_SUPER, select_matches,
+    PROTOCOL_VERSION, SPEED_FULL, SPEED_HIGH, SPEED_LOW, SPEED_SUPER, SPEED_SUPER_PLUS,
+    USB_ENDPOINT_TRANSFER_BULK, USB_ENDPOINT_TRANSFER_CONTROL, USB_ENDPOINT_TRANSFER_INTERRUPT,
+    USB_ENDPOINT_TRANSFER_ISOCHRONOUS, select_matches, usbip_endpoint_interval,
 };
 pub use server::{ServerOptions, ServerService};
 pub use session::{DeviceTransport, UrbRequest, UrbResponse, UserspaceUrbSession};
@@ -223,5 +225,41 @@ mod tests {
 
         client.close();
         server.close().await;
+    }
+
+    #[test]
+    fn test_usbip_endpoint_interval_matches_usb_spec() {
+        assert_eq!(
+            usbip_endpoint_interval(SPEED_FULL, USB_ENDPOINT_TRANSFER_INTERRUPT, 0),
+            1
+        );
+        assert_eq!(
+            usbip_endpoint_interval(SPEED_LOW, USB_ENDPOINT_TRANSFER_INTERRUPT, 10),
+            10
+        );
+        assert_eq!(
+            usbip_endpoint_interval(SPEED_HIGH, USB_ENDPOINT_TRANSFER_INTERRUPT, 4),
+            8
+        );
+        assert_eq!(
+            usbip_endpoint_interval(SPEED_SUPER, USB_ENDPOINT_TRANSFER_INTERRUPT, 0),
+            1
+        );
+        assert_eq!(
+            usbip_endpoint_interval(SPEED_SUPER_PLUS, USB_ENDPOINT_TRANSFER_INTERRUPT, 20),
+            32768
+        );
+        assert_eq!(
+            usbip_endpoint_interval(SPEED_FULL, USB_ENDPOINT_TRANSFER_ISOCHRONOUS, 3),
+            4
+        );
+        assert_eq!(
+            usbip_endpoint_interval(SPEED_HIGH, USB_ENDPOINT_TRANSFER_BULK, 4),
+            0
+        );
+        assert_eq!(
+            usbip_endpoint_interval(SPEED_HIGH, USB_ENDPOINT_TRANSFER_CONTROL, 4),
+            0
+        );
     }
 }

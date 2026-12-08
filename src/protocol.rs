@@ -26,6 +26,32 @@ pub const SPEED_WIRELESS: u32 = 4;
 pub const SPEED_SUPER: u32 = 5;
 pub const SPEED_SUPER_PLUS: u32 = 6;
 
+pub const USB_ENDPOINT_TRANSFER_CONTROL: u8 = 0;
+pub const USB_ENDPOINT_TRANSFER_ISOCHRONOUS: u8 = 1;
+pub const USB_ENDPOINT_TRANSFER_BULK: u8 = 2;
+pub const USB_ENDPOINT_TRANSFER_INTERRUPT: u8 = 3;
+
+/// Computes the USB/IP URB `interval` field from USB speed, endpoint transfer type,
+/// and endpoint descriptor `bInterval` (`endpoint_darwin.go` `acdb278` parity).
+pub fn usbip_endpoint_interval(speed: u32, transfer_type: u8, b_interval: u8) -> i32 {
+    match transfer_type {
+        USB_ENDPOINT_TRANSFER_INTERRUPT
+            if speed != SPEED_HIGH && speed != SPEED_SUPER && speed != SPEED_SUPER_PLUS =>
+        {
+            if b_interval == 0 {
+                1
+            } else {
+                i32::from(b_interval)
+            }
+        }
+        USB_ENDPOINT_TRANSFER_INTERRUPT | USB_ENDPOINT_TRANSFER_ISOCHRONOUS => {
+            let clamped = b_interval.clamp(1, 16);
+            1i32 << (clamped - 1)
+        }
+        _ => 0,
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OpHeader {
     pub version: u16,
